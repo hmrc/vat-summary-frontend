@@ -39,6 +39,7 @@ import play.api.inject.Injector
 import play.api.mvc.{AnyContentAsEmpty, AnyContentAsFormUrlEncoded, MessagesControllerComponents}
 import play.api.test.FakeRequest
 import services._
+import services.whatYouOwe.{WYOSessionService, WYOViewModelService}
 import uk.gov.hmrc.auth.core._
 import uk.gov.hmrc.auth.core.authorise.Predicate
 import uk.gov.hmrc.auth.core.retrieve.{Retrieval, ~}
@@ -81,7 +82,7 @@ class ControllerBaseSpec extends AnyWordSpecLike with MockFactory with GuiceOneA
   val mockServiceInfoService: ServiceInfoService = mock[ServiceInfoService]
   val mockAuditService: AuditingService = mock[AuditingService]
   val mockPenaltyDetailsService: PenaltyDetailsService = mock[PenaltyDetailsService]
-  val mockWYOViewService: WYOViewService = mock[WYOViewService]
+  val mockWYOViewModelService: WYOViewModelService = mock[WYOViewModelService]
   val mockWYOSessionService: WYOSessionService = mock[WYOSessionService]
   val mockPOACheckService: POACheckService = mock[POACheckService]
 
@@ -180,7 +181,7 @@ class ControllerBaseSpec extends AnyWordSpecLike with MockFactory with GuiceOneA
   }
 
   def mockCategoriseChargesCall(categorisedCharges: Seq[Option[ChargeDetailsViewModel]]): Any =
-    (mockWYOViewService.categoriseCharges(_: Seq[Payment], _: PenaltyDetails, _: Boolean))
+    (mockWYOViewModelService.categoriseChargesIntoVMs(_: Seq[Payment], _: PenaltyDetails, _: Boolean))
       .stubs(*, *, *)
       .returns(categorisedCharges)
 

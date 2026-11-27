@@ -61,8 +61,8 @@ case class CrystallisedInterestViewModel(periodFrom: LocalDate,
 
 object CrystallisedInterestViewModel {
 
-  def buildCrystallisedIntViewModel(payment: PaymentWithPeriod, ddStatus: Boolean, today: LocalDate, chargeRef: String): Option[CrystallisedInterestViewModel] =
-        Some(CrystallisedInterestViewModel(
+  def buildCrystallisedIntViewModel(payment: PaymentWithPeriod, ddStatus: Boolean, today: LocalDate)(chargeRef: String): CrystallisedInterestViewModel =
+        CrystallisedInterestViewModel(
           periodFrom = payment.periodFrom,
           periodTo = payment.periodTo,
           chargeType = payment.chargeType.value,
@@ -75,9 +75,7 @@ object CrystallisedInterestViewModel {
           isPenaltyReformPenaltyLPI = payment.chargeType.isPenaltyReformPenaltyLPI,
           isNonPenaltyReformPenaltyLPI = payment.chargeType.isNonPenaltyReformPenaltyLPI,
           directDebitMandateFound = ddStatus
-        ))
-
-
+        )
 
   implicit val format: OFormat[CrystallisedInterestViewModel] = Json.format[CrystallisedInterestViewModel]
 }

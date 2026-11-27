@@ -21,7 +21,8 @@ import config.AppConfig
 import models.viewModels._
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
-import services.{ServiceInfoService, WYOSessionService}
+import services.ServiceInfoService
+import services.whatYouOwe.WYOSessionService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendController
 import utils.LoggerUtil
 import views.html.errors.{NotFound, PaymentsError}

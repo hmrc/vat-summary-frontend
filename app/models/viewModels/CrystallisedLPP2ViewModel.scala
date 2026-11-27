@@ -25,16 +25,16 @@ import views.templates.payments.PaymentMessageHelper
 import java.time.LocalDate
 
 case class CrystallisedLPP2ViewModel(numberOfDays: String,
-                                    penaltyRate: Double,
-                                    dueDate: LocalDate,
-                                    penaltyAmount: BigDecimal,
-                                    amountReceived: BigDecimal,
-                                    leftToPay: BigDecimal,
-                                    periodFrom: LocalDate,
-                                    periodTo: LocalDate,
-                                    chargeType: String,
-                                    chargeReference: String,
-                                    isOverdue: Boolean,
+                                     penaltyRate: Double,
+                                     dueDate: LocalDate,
+                                     penaltyAmount: BigDecimal,
+                                     amountReceived: BigDecimal,
+                                     leftToPay: BigDecimal,
+                                     periodFrom: LocalDate,
+                                     periodTo: LocalDate,
+                                     chargeType: String,
+                                     chargeReference: String,
+                                     isOverdue: Boolean,
                                      directDebitMandateFound: Boolean) extends CrystallisedViewModel {
 
   override val outstandingAmount: BigDecimal = leftToPay
@@ -60,28 +60,32 @@ case class CrystallisedLPP2ViewModel(numberOfDays: String,
 
 object CrystallisedLPP2ViewModel {
 
-  def buildCrystallisedLPP2ViewModel(payment: PaymentWithPeriod,
-                                     penaltyDetails: Option[LPPDetails],
+  def buildCrystallisedLPP2ViewModel(paymentFromFinancialData: PaymentWithPeriod,
+                                     chargeReferenceFromFinancialData: String,
+                                     penaltyDetailsForMatchingReference: LPPDetails,
                                      ddStatus: Boolean,
-                                     today: LocalDate): Option[ChargeDetailsViewModel] =
-    (penaltyDetails, payment.chargeReference) match {
-      case (Some(LPPDetails(_, "LPP2", _, _, _, _, _, _, Some(daysLPP2), Some(rateLPP2), _, _)),
-      Some(chargeRef)) =>
-        Some(CrystallisedLPP2ViewModel(
+                                     today: LocalDate): Either[String, ChargeDetailsViewModel] =
+    penaltyDetailsForMatchingReference match {
+      case LPPDetails(_, _, _, _, _, _, _, _, Some(daysLPP2), Some(rateLPP2), _, _) =>
+        Right(CrystallisedLPP2ViewModel(
           numberOfDays = daysLPP2,
           penaltyRate = rateLPP2,
-          dueDate = payment.due,
-          penaltyAmount = payment.originalAmount,
-          amountReceived = payment.clearedAmount.getOrElse(0),
-          leftToPay = payment.outstandingAmount,
-          periodFrom = payment.periodFrom,
-          periodTo = payment.periodTo,
-          chargeType = payment.chargeType.value,
-          chargeReference = chargeRef,
-          isOverdue = payment.isOverdue(today),
+          dueDate = paymentFromFinancialData.due,
+          penaltyAmount = paymentFromFinancialData.originalAmount,
+          amountReceived = paymentFromFinancialData.clearedAmount.getOrElse(0),
+          leftToPay = paymentFromFinancialData.outstandingAmount,
+          periodFrom = paymentFromFinancialData.periodFrom,
+          periodTo = paymentFromFinancialData.periodTo,
+          chargeType = paymentFromFinancialData.chargeType.value,
+          chargeReference = chargeReferenceFromFinancialData,
+          isOverdue = paymentFromFinancialData.isOverdue(today),
           directDebitMandateFound = ddStatus
         ))
-      case _ => None
+      case _ =>
+        Left("[CrystallisedLPP2ViewModel][buildCrystallisedLPP2ViewModel] Unable to build model, data did not contain expected details." +
+          "\nOne of the following is missing (true if missing): " +
+          s"LPP2Days - ${penaltyDetailsForMatchingReference.LPP2Days.isEmpty}, " +
+          s"LPP2Percentage - ${penaltyDetailsForMatchingReference.LPP2Percentage.isEmpty}")
     }
 
   implicit val format: OFormat[CrystallisedLPP2ViewModel] = Json.format[CrystallisedLPP2ViewModel]

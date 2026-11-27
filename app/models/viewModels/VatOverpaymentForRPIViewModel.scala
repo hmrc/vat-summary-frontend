@@ -57,8 +57,8 @@ case class VatOverpaymentForRPIViewModel(periodFrom: LocalDate,
 
 object VatOverpaymentForRPIViewModel {
 
-  def buildVatOverpaymentForRPIViewModel(payment: PaymentWithPeriod, ddStatus: Boolean, today: LocalDate): Option[VatOverpaymentForRPIViewModel] = {
-    Some(VatOverpaymentForRPIViewModel(
+  def buildVatOverpaymentForRPIViewModel(payment: PaymentWithPeriod, ddStatus: Boolean, today: LocalDate): VatOverpaymentForRPIViewModel =
+    VatOverpaymentForRPIViewModel(
       periodFrom = payment.periodFrom,
       periodTo = payment.periodTo,
       chargeType = payment.chargeType.value,
@@ -69,8 +69,7 @@ object VatOverpaymentForRPIViewModel {
       isOverdue = payment.isOverdue(today),
       chargeReference = payment.chargeReference,
       directDebitMandateFound = ddStatus
-    ))
-  }
+    )
 
   implicit val format: OFormat[VatOverpaymentForRPIViewModel] = Json.format[VatOverpaymentForRPIViewModel]
 }
