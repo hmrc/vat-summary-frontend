@@ -20,21 +20,13 @@ import cats.implicits.toTraverseOps
 import models.payments.{Payment, PaymentWithPeriod, VatLateSubmissionPen, VatOverpaymentForRPI}
 import models.penalties.{LPPDetails, PenaltyDetails}
 import models.viewModels.ChargeDetailsViewModel
-import models.viewModels.CrystallisedInterestViewModel.buildCrystallisedIntViewModel
-import models.viewModels.CrystallisedLPP1ViewModel.buildCrystallisedLPP1ViewModel
-import models.viewModels.CrystallisedLPP2ViewModel.buildCrystallisedLPP2ViewModel
-import models.viewModels.EstimatedInterestViewModel.buildEstimatedInterestViewModel
-import models.viewModels.EstimatedLPP1ViewModel.buildEstimatedLPP1ViewModel
-import models.viewModels.EstimatedLPP2ViewModel.buildEstimatedLPP2ViewModel
-import models.viewModels.LateSubmissionPenaltyViewModel.buildLateSubmissionPenaltyViewModel
 import models.viewModels.StandardChargeViewModel.buildStandardChargeViewModel
 import models.viewModels.VatOverpaymentForRPIViewModel.buildVatOverpaymentForRPIViewModel
 import services.DateService
 import services.whatYouOwe.WYOCrystalisedInterestBuilder.{buildCrystallisedInterest, buildCrystallisedLPPViewModel}
-import services.whatYouOwe.WYOEstimatedInterestBuilder.{buildEstimatedInterestIfIsAnLpiChargeAccruingInterest, buildLspPlusEstimates}
+import services.whatYouOwe.WYOEstimatedInterestBuilder.{buildEstimatedInterestIfIsAnLpiChargeAccruingInterest, buildEstimatedLPPViewModel, buildLspPlusEstimates}
 import utils.LoggerUtil
 
-import java.time.LocalDate
 import javax.inject.Inject
 
 class WYOViewModelService @Inject()(dateService: DateService) extends LoggerUtil {
@@ -87,7 +79,7 @@ class WYOViewModelService @Inject()(dateService: DateService) extends LoggerUtil
                                                              matchingPenalty: LPPDetails,
                                                              ddStatus: Boolean): Either[String, Seq[ChargeDetailsViewModel]] =
     for {
-      crystallisedLPPViewModel <- buildCrystallisedLPPViewModel(charge, matchingPenalty, ddStatus)
+      crystallisedLPPViewModel <- buildCrystallisedLPPViewModel(charge, matchingPenalty, ddStatus, dateService.now())
       maybeEstimatedInterest <- buildEstimatedInterestIfIsAnLpiChargeAccruingInterest(charge, ddStatus)
     } yield Seq(Some(crystallisedLPPViewModel), maybeEstimatedInterest).flatten
 
