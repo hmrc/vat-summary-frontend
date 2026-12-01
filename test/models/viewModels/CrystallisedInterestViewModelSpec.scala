@@ -71,7 +71,7 @@ class CrystallisedInterestViewModelSpec extends AnyWordSpecLike with Matchers {
       "chargeReference is present" in {
 
         val charge = payment.copy(chargeType = VatReturnLPI, clearedAmount = None)
-        CrystallisedInterestViewModel.buildCrystallisedIntViewModel(charge, false, LocalDate.parse("2019-03-02"), "XD002750002155") shouldBe Some(CrystallisedInterestViewModel(
+        CrystallisedInterestViewModel.buildCrystallisedIntViewModel(charge, false, LocalDate.parse("2019-03-02"))("XD002750002155") shouldBe CrystallisedInterestViewModel(
           LocalDate.parse("2019-01-01"),
           LocalDate.parse("2019-02-02"),
           "VAT Return LPI",
@@ -83,7 +83,7 @@ class CrystallisedInterestViewModelSpec extends AnyWordSpecLike with Matchers {
           "XD002750002155",
           isPenaltyReformPenaltyLPI = false,
           isNonPenaltyReformPenaltyLPI = false, directDebitMandateFound = false
-        ))
+        )
       }
     }
   }

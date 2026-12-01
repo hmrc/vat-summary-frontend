@@ -48,7 +48,7 @@ class WhatYouOweControllerSpec extends ControllerBaseSpec {
     noPayments,
     mockAccountDetailsService,
     mockPenaltyDetailsService,
-    mockWYOViewService,
+    mockWYOViewModelService,
     mockWYOSessionService,
     mockAuditService,
     mockPOACheckService,

@@ -17,7 +17,7 @@
 package models.viewModels
 
 import common.TestModels._
-import models.payments.VatPA2ndLPP
+import models.viewModels.CrystallisedLPP2ViewModel.buildCrystallisedLPP2ViewModel
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpecLike
 import play.api.libs.json.Json
@@ -58,32 +58,58 @@ class CrystallisedLPP2ViewModelSpec extends ViewBaseSpec with AnyWordSpecLike wi
     }
   }
 
-  "The buildCrystallisedLPP1ViewModel function" should {
+  private val ddStatus = true
+  private val chargeReference = "XXX000111A"
+  private val date = LocalDate.now()
 
-    "The buildCrystallisedLPPViewModel function" should {
+  "buildCrystallisedLPP2ViewModel" should {
+    "return a CrystallisedLPP2ViewModel in a Right that contains the combined data that is inserted" when {
+      "the penalty has 'LPP2Days' and 'LPP2Percentage' values" in {
+        val lpp = LPPDetailsModelMin.copy(LPP2Days = Some("lpp2Days"), LPP2Percentage = Some(4))
+        val result = buildCrystallisedLPP2ViewModel(payment, chargeReference, lpp, ddStatus, date)
 
-      val penaltyCharge = payment.copy(chargeType = VatPA2ndLPP)
+        result shouldBe Right(CrystallisedLPP2ViewModel(
+          numberOfDays = "lpp2Days",
+          penaltyRate = 4,
+          dueDate = payment.due,
+          penaltyAmount = payment.originalAmount,
+          amountReceived = payment.clearedAmount.getOrElse(0),
+          leftToPay = payment.outstandingAmount,
+          periodFrom = payment.periodFrom,
+          periodTo = payment.periodTo,
+          chargeType = payment.chargeType.value,
+          chargeReference = chargeReference,
+          isOverdue = payment.isOverdue(date),
+          directDebitMandateFound = ddStatus
+        ))
+      }
+    }
 
-      "return a CrystallisedLPP2ViewModel" when {
+    "return a Left with a description of the failure" when {
+      "the penalty is missing a 'LPP2Days' value" in {
+        val lpp = LPPDetailsModelMin.copy(LPP2Days = None, LPP2Percentage = Some(3))
+        val result = buildCrystallisedLPP2ViewModel(payment, chargeReference, lpp, ddStatus, date)
 
-        "chargeReference and all appropriate LPP2 penalty details are present" in {
+        result shouldBe Left(s"[CrystallisedLPP2ViewModel][buildCrystallisedLPP2ViewModel] Unable to build model, data did not contain expected details." +
+          "\nOne of the following is missing (true if missing): LPP2Days - true, LPP2Percentage - false")
+      }
 
-          CrystallisedLPP2ViewModel.buildCrystallisedLPP2ViewModel(penaltyCharge, Some(LPPLPP2DetailsModelMax), false, LocalDate.parse("2019-03-03")) shouldBe
-            Some(CrystallisedLPP2ViewModel(
-              "31",
-              5.5,
-              LocalDate.parse("2019-03-03"),
-              10000,
-              0,
-              10000,
-              LocalDate.parse("2019-01-01"),
-              LocalDate.parse("2019-02-02"),
-              "VAT PA 2nd LPP",
-              "XD002750002155",
-              isOverdue = false, directDebitMandateFound = false
-            ))
-        }
+      "the penalty is missing a 'LPP2Percentage' value" in {
+        val lpp = LPPDetailsModelMin.copy(LPP2Days = Some("some"), LPP2Percentage = None)
+        val result = buildCrystallisedLPP2ViewModel(payment, chargeReference, lpp, ddStatus, date)
+
+        result shouldBe Left(s"[CrystallisedLPP2ViewModel][buildCrystallisedLPP2ViewModel] Unable to build model, data did not contain expected details." +
+          "\nOne of the following is missing (true if missing): LPP2Days - false, LPP2Percentage - true")
+      }
+
+      "the penalty is missing both the 'LPP2Days' and 'LPP2Percentage' values" in {
+        val lpp = LPPDetailsModelMin.copy(LPP2Days = None, LPP2Percentage = None)
+        val result = buildCrystallisedLPP2ViewModel(payment, chargeReference, lpp, ddStatus, date)
+
+        result shouldBe Left(s"[CrystallisedLPP2ViewModel][buildCrystallisedLPP2ViewModel] Unable to build model, data did not contain expected details." +
+          "\nOne of the following is missing (true if missing): LPP2Days - true, LPP2Percentage - true")
       }
     }
   }
+
 }
