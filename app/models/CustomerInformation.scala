@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -44,10 +44,26 @@ case class CustomerInformation(details: CustomerDetails,
   }
 
   val partyTypeMessageKey: String = partyType.fold("common.notProvided")(x => s"partyType.$x")
-  val returnPeriodMessageKey: String = returnPeriod.fold("common.notProvided"){
-    case x @ ("MM" | "MA" | "MB" | "MC") => s"returnPeriod.$x"
-    case _ => "returnPeriod.nonStandard"
+
+  private val annualEndMonths: Map[String, Int] = Map(
+    "YA" -> 12, "YB" -> 1, "YC" -> 2, "YD" -> 3, "YE" -> 4, "YF" -> 5,
+    "YG" -> 6, "YH" -> 7, "YI" -> 8, "YJ" -> 9, "YK" -> 10, "YL" -> 11
+  )
+
+  val returnPeriodMessageKey: String = returnPeriod match {
+    case Some(code @ ("MM" | "MA" | "MB" | "MC"))        => s"returnPeriod.$code"
+    case Some(code) if annualEndMonths.contains(code)    => s"month.${annualEndMonths(code)}"
+    case Some(_)                                         => "returnPeriod.nonStandard"
+    case None                                            => "common.notProvided"
   }
+
+  val returnDatesLabelKey: String =
+    if (returnPeriod.exists(annualEndMonths.contains)){
+      "vatCertificate.returnDetails.returnDate"
+    }
+    else {
+      "vatCertificate.returnDetails.returnDates"
+    }
 }
 
 object CustomerInformation {

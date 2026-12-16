@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -30,6 +30,16 @@ class VatCertificateViewModelSpec extends AnyWordSpecLike with Matchers {
 
       "return a view model with the correct fields" in {
         model.fromCustomerInformation("999999999", customerInformationMax) shouldBe vatCertificateViewModelMax
+      }
+    }
+
+    "the customer has an annual return period" should {
+
+      "return a view model with the singular label and the month the period ends" in {
+        val result = model.fromCustomerInformation("999999999", customerInformationMax.copy(returnPeriod = Some("YA")))
+
+        result.returnDatesLabelMsgKey shouldBe "vatCertificate.returnDetails.returnDate"
+        result.returnPeriodMsgKey shouldBe "month.12"
       }
     }
 
