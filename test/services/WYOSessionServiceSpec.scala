@@ -28,8 +28,9 @@ import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.libs.json.Json
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import repositories.WYOSessionRepository
-import java.time.Instant
+import services.whatYouOwe.WYOSessionService
 
+import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 
 class WYOSessionServiceSpec extends AnyWordSpecLike with Matchers with MockitoSugar with GuiceOneAppPerSuite {

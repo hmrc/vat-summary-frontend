@@ -23,13 +23,14 @@ import models.viewModels.{CrystallisedInterestViewModel, CrystallisedLPP1ViewMod
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
+import services.whatYouOwe.WYOViewModelService
 
 import java.time.LocalDate
 
-class WYOViewServiceSpec extends AnyWordSpec with Matchers with MockFactory {
+class WYOViewModelServiceSpec extends AnyWordSpec with Matchers with MockFactory {
 
   val mockDateServ: DateService = mock[DateService]
-  val service = new WYOViewService(mockDateServ)
+  val service = new WYOViewModelService(mockDateServ)
 
   def mockDateServiceCall(): Any =
     (() => mockDateServ.now())
@@ -60,7 +61,7 @@ class WYOViewServiceSpec extends AnyWordSpec with Matchers with MockFactory {
 
       "return a Seq with 5 charge view models" in {
         mockDateServiceCall()
-        val res = service.categoriseCharges(paymentsNoEstimatesSeq, penaltyDetailsModelMax, false)
+        val res = service.categoriseChargesIntoVMs(paymentsNoEstimatesSeq, penaltyDetailsModelMax, false)
 
         res.length shouldBe 5
       }
@@ -70,7 +71,7 @@ class WYOViewServiceSpec extends AnyWordSpec with Matchers with MockFactory {
 
       "return a Seq with 9 charge view models" in {
         mockDateServiceCall()
-        val res = service.categoriseCharges(paymentWithEstimatesSeq, penaltyDetailsModelMax, false)
+        val res = service.categoriseChargesIntoVMs(paymentWithEstimatesSeq, penaltyDetailsModelMax, false)
 
         res.length shouldBe 9
       }
@@ -252,7 +253,7 @@ class WYOViewServiceSpec extends AnyWordSpec with Matchers with MockFactory {
     "return a EstimatedLPP1ViewModel" when {
 
       "accruingPenaltyAmount and all appropriate LPP1 penalty details are present (no LPP1HRPercentage)" in {
-        service.buildEstimatedLPPViewModel(
+        service.buildEstimatedPenaltyIfIsAnAccruingLpp1orLpp2(
           payment,
           Some(LPPDetailsModelMaxWithoutLPP1HRPercentage),
           breathingSpace = false, false
@@ -272,7 +273,7 @@ class WYOViewServiceSpec extends AnyWordSpec with Matchers with MockFactory {
       }
 
       "accruingPenaltyAmount and all appropriate LPP1 penalty details are present (including LPP1HRPercentage)" in {
-        service.buildEstimatedLPPViewModel(
+        service.buildEstimatedPenaltyIfIsAnAccruingLpp1orLpp2(
           payment,
           Some(LPPDetailsModelMaxWithLPP1HRPercentage),
           breathingSpace = false, false
@@ -297,7 +298,7 @@ class WYOViewServiceSpec extends AnyWordSpec with Matchers with MockFactory {
       "accruingPenaltyAmount and all appropriate LPP2 penalty details are present" in {
         val charge = payment.copy(chargeType = AACharge)
         val penalty = LPPDetailsModelMaxWithLPP1HRPercentage.copy(penaltyCategory = "LPP2")
-        service.buildEstimatedLPPViewModel(charge, Some(penalty), breathingSpace = false, false) shouldBe Some(EstimatedLPP2ViewModel(
+        service.buildEstimatedPenaltyIfIsAnAccruingLpp1orLpp2(charge, Some(penalty), breathingSpace = false, false) shouldBe Some(EstimatedLPP2ViewModel(
           "31",
           5.5,
           50.55,
@@ -314,31 +315,31 @@ class WYOViewServiceSpec extends AnyWordSpec with Matchers with MockFactory {
 
       "accruingPenaltyAmount is missing" in {
         val charge = payment.copy(accruingPenaltyAmount = None)
-        service.buildEstimatedLPPViewModel(
+        service.buildEstimatedPenaltyIfIsAnAccruingLpp1orLpp2(
           charge, Some(LPPDetailsModelMaxWithLPP1HRPercentage), breathingSpace = false, ddStatus = false
         ) shouldBe None
       }
 
       "penalty type is not recognised" in {
         val penalty = LPPDetailsModelMaxWithLPP1HRPercentage.copy(penaltyCategory = "LPP3")
-        service.buildEstimatedLPPViewModel(payment, Some(penalty), breathingSpace = false, ddStatus = false) shouldBe None
+        service.buildEstimatedPenaltyIfIsAnAccruingLpp1orLpp2(payment, Some(penalty), breathingSpace = false, ddStatus = false) shouldBe None
       }
 
       "penalty type is LPP1 but LPP1 details are missing" in {
         val penalty = LPPDetailsModelMaxWithLPP1HRPercentage
           .copy(LPP1LRDays = None, LPP1HRDays = None, LPP1LRPercentage = None,
             LPP1HRPercentage = None, LPP1LRCalculationAmount = None)
-        service.buildEstimatedLPPViewModel(payment, Some(penalty), breathingSpace = false, ddStatus = false) shouldBe None
+        service.buildEstimatedPenaltyIfIsAnAccruingLpp1orLpp2(payment, Some(penalty), breathingSpace = false, ddStatus = false) shouldBe None
       }
 
       "penalty type is LPP2 but LPP2 details are missing" in {
         val penalty = LPPDetailsModelMaxWithLPP1HRPercentage
           .copy(penaltyCategory = "LPP2", LPP2Days = None, LPP2Percentage = None)
-        service.buildEstimatedLPPViewModel(payment, Some(penalty), breathingSpace = false, ddStatus = false) shouldBe None
+        service.buildEstimatedPenaltyIfIsAnAccruingLpp1orLpp2(payment, Some(penalty), breathingSpace = false, ddStatus = false) shouldBe None
       }
 
       "no matching penalty was found" in {
-        service.buildEstimatedLPPViewModel(payment, None, breathingSpace = false, ddStatus = false) shouldBe None
+        service.buildEstimatedPenaltyIfIsAnAccruingLpp1orLpp2(payment, None, breathingSpace = false, ddStatus = false) shouldBe None
       }
     }
   }
@@ -475,7 +476,7 @@ class WYOViewServiceSpec extends AnyWordSpec with Matchers with MockFactory {
 
         mockDateServiceCall()
 
-        service.buildLSPPlusEstimates(charge, false) shouldBe
+        service.buildLspPlusEstimates(charge, false) shouldBe
           Seq(Some(LateSubmissionPenaltyViewModel(
             "VAT Late Submission Pen",
             LocalDate.parse("2019-03-03"),

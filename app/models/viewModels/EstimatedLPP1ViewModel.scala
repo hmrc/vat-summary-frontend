@@ -18,11 +18,11 @@ package models.viewModels
 
 import models.payments.{ChargeType, PaymentWithPeriod}
 import models.penalties.LPPDetails
+import play.api.i18n.Messages
 import play.api.libs.json.{Json, OFormat}
+import views.templates.payments.PaymentMessageHelper
 
 import java.time.LocalDate
-import play.api.i18n.Messages
-import views.templates.payments.PaymentMessageHelper
 
 case class EstimatedLPP1ViewModel(part1Days: String,
                                   part2Days: String,
@@ -35,7 +35,7 @@ case class EstimatedLPP1ViewModel(part1Days: String,
                                   chargeType: String,
                                   timeToPayPlan: Boolean,
                                   breathingSpace: Boolean,
-                                  directDebitMandateFound: Boolean) extends   EstimatedViewModel {
+                                  directDebitMandateFound: Boolean) extends EstimatedViewModel {
 
   override val outstandingAmount: BigDecimal = penaltyAmount
 
@@ -51,30 +51,37 @@ case class EstimatedLPP1ViewModel(part1Days: String,
 
 object EstimatedLPP1ViewModel {
 
-  def buildEstimatedLPP1ViewModel(payment: PaymentWithPeriod,
-                                 penaltyDetails: Option[LPPDetails],
-                                 breathingSpace: Boolean,
-                                 ddStatus: Boolean): Option[ChargeDetailsViewModel] =
-    (penaltyDetails, payment.accruingPenaltyAmount) match {
-      case (Some(LPPDetails(_, "LPP1", Some(calcAmountLR), Some(daysLR), Some(rateLR), _, Some(daysHR), _, _, _, _, timeToPay)), Some(penaltyAmnt)) =>
-        Some(EstimatedLPP1ViewModel(
+  def buildEstimatedLPP1ViewModel(paymentFromFinancialData: PaymentWithPeriod,
+                                  accruingPenaltyAmountFromFinancialData: BigDecimal,
+                                  penaltyDetailsForMatchingReference: LPPDetails,
+                                  breathingSpace: Boolean,
+                                  ddStatus: Boolean): Either[String, ChargeDetailsViewModel] =
+    penaltyDetailsForMatchingReference match {
+      case LPPDetails(_, "LPP1", Some(calcAmountLR), Some(daysLR), Some(rateLR), _, Some(daysHR), _, _, _, _, timeToPay) =>
+        Right(EstimatedLPP1ViewModel(
           part1Days = daysLR,
           part2Days = daysHR,
           part1PenaltyRate = rateLR,
-          part2PenaltyRate = penaltyDetails match {
-            case Some(LPPDetails(_, "LPP1", _, _, _, _, _, Some(rateHR), _, _, _, _)) => rateHR
+          part2PenaltyRate = penaltyDetailsForMatchingReference match {
+            case LPPDetails(_, "LPP1", _, _, _, _, _, Some(rateHR), _, _, _, _) => rateHR
             case _ => rateLR
           },
           part1UnpaidVAT = calcAmountLR,
-          penaltyAmount = penaltyAmnt,
-          periodFrom = payment.periodFrom,
-          periodTo = payment.periodTo,
-          chargeType = ChargeType.penaltyChargeMappingLPP1(payment.chargeType).value,
+          penaltyAmount = accruingPenaltyAmountFromFinancialData,
+          periodFrom = paymentFromFinancialData.periodFrom,
+          periodTo = paymentFromFinancialData.periodTo,
+          chargeType = ChargeType.penaltyChargeMappingLPP1(paymentFromFinancialData.chargeType).value,
           timeToPayPlan = timeToPay,
           breathingSpace = breathingSpace,
           directDebitMandateFound = ddStatus
         ))
-      case _ => None
+      case _ =>
+        Left(s"[EstimatedLPP1ViewModel][buildEstimatedLPP1ViewModel] Unable to build model, data did not contain expected details." +
+          s"\nOne of the following is missing (true if missing): " +
+          s"LPP1LRCalculationAmount - ${penaltyDetailsForMatchingReference.LPP1LRCalculationAmount.isEmpty}, " +
+          s"LPP1LRDays - ${penaltyDetailsForMatchingReference.LPP1LRDays.isEmpty}, " +
+          s"LPP1LRPercentage - ${penaltyDetailsForMatchingReference.LPP1LRPercentage.isEmpty}, " +
+          s"LPP1HRDays - ${penaltyDetailsForMatchingReference.LPP1HRDays.isEmpty}")
     }
 
   implicit val format: OFormat[EstimatedLPP1ViewModel] = Json.format[EstimatedLPP1ViewModel]

@@ -18,6 +18,7 @@ package models.viewModels
 
 import common.TestModels._
 import models.payments.VatReturn1stLPP
+import models.viewModels.CrystallisedLPP1ViewModel.buildCrystallisedLPP1ViewModel
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpecLike
 import play.api.libs.json.Json
@@ -64,63 +65,175 @@ class CrystallisedLPP1ViewModelSpec extends ViewBaseSpec with AnyWordSpecLike wi
         Json.toJson(crystallisedLPP1ModelMin) shouldBe crystallisedLPP1JsonMin
       }
     }
+  }
 
-    "The buildCrystallisedLPP1ViewModel function" should {
+  private val ddStatus = true
+  private val chargeReference = "XXX000111A"
+  private val date = LocalDate.now()
 
-      "The buildCrystallisedLPPViewModel function" should {
+  "buildCrystallisedLPP1ViewModel" should {
+    "return a CrystallisedLPP1ViewModel in a Right that contains the combined data that is inserted when " +
+      "the penalty has 'LPP1LRCalculationAmount', 'LPP1LRDays' and 'LPP1LRPercentage' values, and" should {
+      "populate the numberOfDays with the 'LPP1HRDays' value when both the 'LPP1HRCalculationAmount' and 'LPP1HRDays' values are present" in {
+        val lpp = LPPDetailsModelMin.copy(
+          LPP1LRCalculationAmount = Some(200),
+          LPP1LRDays = Some("3"),
+          LPP1LRPercentage = Some(4),
+          LPP1HRCalculationAmount = Some(500),
+          LPP1HRDays = Some("6"),
+          LPP1HRPercentage = Some(8),
+        )
+        val result = buildCrystallisedLPP1ViewModel(payment, chargeReference, lpp, ddStatus, date)
 
-        val penaltyCharge = payment.copy(chargeType = VatReturn1stLPP)
+        result shouldBe Right(CrystallisedLPP1ViewModel(
+          numberOfDays = "6",
+          part1Days = "3",
+          part2Days = Some("6"),
+          part1PenaltyRate = 4,
+          part2PenaltyRate = Some(8),
+          part1UnpaidVAT = 200,
+          part2UnpaidVAT = Some(500),
+          dueDate = payment.due,
+          penaltyAmount = payment.originalAmount,
+          amountReceived = payment.clearedAmount.getOrElse(0),
+          leftToPay = payment.outstandingAmount,
+          periodFrom = payment.periodFrom,
+          periodTo = payment.periodTo,
+          chargeType = payment.chargeType.value,
+          chargeReference = chargeReference,
+          isOverdue = payment.isOverdue(date),
+          directDebitMandateFound = ddStatus
+        ))
+      }
 
-        "return a CrystallisedLPP1ViewModel" when {
+      "populate the numberOfDays with the 'LPP1LRDays' value" when {
+        "the 'LPP1HRCalculationAmount' value is not present" in {
+          val lpp = LPPDetailsModelMin.copy(
+            LPP1LRCalculationAmount = Some(200),
+            LPP1LRDays = Some("3"),
+            LPP1LRPercentage = Some(4),
+            LPP1HRCalculationAmount = None,
+            LPP1HRDays = Some("6"),
+            LPP1HRPercentage = Some(8),
+          )
+          val result = buildCrystallisedLPP1ViewModel(payment, chargeReference, lpp, ddStatus, date)
 
-          "chargeReference and all appropriate LPP1 penalty details (lower rate) are present" in {
-            val lppDetails = LPPDetailsModelMaxWithLPP1HRPercentage.copy(LPP1HRCalculationAmount = None)
+          result shouldBe Right(CrystallisedLPP1ViewModel(
+            numberOfDays = "3",
+            part1Days = "3",
+            part2Days = Some("6"),
+            part1PenaltyRate = 4,
+            part2PenaltyRate = Some(8),
+            part1UnpaidVAT = 200,
+            part2UnpaidVAT = None,
+            dueDate = payment.due,
+            penaltyAmount = payment.originalAmount,
+            amountReceived = payment.clearedAmount.getOrElse(0),
+            leftToPay = payment.outstandingAmount,
+            periodFrom = payment.periodFrom,
+            periodTo = payment.periodTo,
+            chargeType = payment.chargeType.value,
+            chargeReference = chargeReference,
+            isOverdue = payment.isOverdue(date),
+            directDebitMandateFound = ddStatus
+          ))
+        }
 
-            CrystallisedLPP1ViewModel.buildCrystallisedLPP1ViewModel(penaltyCharge, Some(lppDetails), false, LocalDate.parse("2019-03-03")) shouldBe Some(CrystallisedLPP1ViewModel(
-              "15",
-              "15",
-              Some("30"),
-              2.4,
-              Some(4.2),
-              100.11,
-              None,
-              LocalDate.parse("2019-03-03"),
-              10000,
-              0,
-              10000,
-              LocalDate.parse("2019-01-01"),
-              LocalDate.parse("2019-02-02"),
-              "VAT Return 1st LPP",
-              "XD002750002155",
-              isOverdue = false, directDebitMandateFound = false
-            ))
-          }
+        "the 'LPP1HRDays' value is not are present" in {
+          val lpp = LPPDetailsModelMin.copy(
+            LPP1LRCalculationAmount = Some(200),
+            LPP1LRDays = Some("3"),
+            LPP1LRPercentage = Some(4),
+            LPP1HRCalculationAmount = Some(500),
+            LPP1HRDays = None,
+            LPP1HRPercentage = Some(8),
+          )
+          val result = buildCrystallisedLPP1ViewModel(payment, chargeReference, lpp, ddStatus, date)
 
-          "chargeReference and all appropriate LPP1 penalty details (higher rate) are present" in {
-
-            CrystallisedLPP1ViewModel.buildCrystallisedLPP1ViewModel(penaltyCharge, Some(LPPDetailsModelMaxWithLPP1HRPercentage), false, LocalDate.parse("2019-03-03")) shouldBe
-              Some(CrystallisedLPP1ViewModel(
-                "30",
-                "15",
-                Some("30"),
-                2.4,
-                Some(4.2),
-                100.11,
-                Some(200.22),
-                LocalDate.parse("2019-03-03"),
-                10000,
-                0,
-                10000,
-                LocalDate.parse("2019-01-01"),
-                LocalDate.parse("2019-02-02"),
-                "VAT Return 1st LPP",
-                "XD002750002155",
-                isOverdue = false, directDebitMandateFound = false
-              ))
-
-          }
+          result shouldBe Right(CrystallisedLPP1ViewModel(
+            numberOfDays = "3",
+            part1Days = "3",
+            part2Days = None,
+            part1PenaltyRate = 4,
+            part2PenaltyRate = Some(8),
+            part1UnpaidVAT = 200,
+            part2UnpaidVAT = Some(500),
+            dueDate = payment.due,
+            penaltyAmount = payment.originalAmount,
+            amountReceived = payment.clearedAmount.getOrElse(0),
+            leftToPay = payment.outstandingAmount,
+            periodFrom = payment.periodFrom,
+            periodTo = payment.periodTo,
+            chargeType = payment.chargeType.value,
+            chargeReference = chargeReference,
+            isOverdue = payment.isOverdue(date),
+            directDebitMandateFound = ddStatus
+          ))
         }
       }
     }
+
+    "return a Left with a description of the failure" when {
+      "the penalty is missing a 'LPP1LRCalculationAmount' value" in {
+        val lpp = LPPDetailsModelMin.copy(
+          LPP1LRCalculationAmount = None,
+          LPP1LRDays = Some("3"),
+          LPP1LRPercentage = Some(4),
+          LPP1HRCalculationAmount = Some(500),
+          LPP1HRDays = Some("6"),
+          LPP1HRPercentage = Some(8),
+        )
+        val result = buildCrystallisedLPP1ViewModel(payment, chargeReference, lpp, ddStatus, date)
+
+        result shouldBe Left(s"[CrystallisedLPP1ViewModel][buildCrystallisedLPP1ViewModel] Unable to build model, data did not contain expected details." +
+          "\nOne of the following is missing (true if missing): LPP1LRCalculationAmount - true, LPP1LRDays - false, LPP1LRPercentage - false")
+      }
+
+      "the penalty is missing a 'LPP1LRDays' value" in {
+        val lpp = LPPDetailsModelMin.copy(
+          LPP1LRCalculationAmount = Some(200),
+          LPP1LRDays = None,
+          LPP1LRPercentage = Some(4),
+          LPP1HRCalculationAmount = Some(500),
+          LPP1HRDays = Some("6"),
+          LPP1HRPercentage = Some(8),
+        )
+        val result = buildCrystallisedLPP1ViewModel(payment, chargeReference, lpp, ddStatus, date)
+
+        result shouldBe Left(s"[CrystallisedLPP1ViewModel][buildCrystallisedLPP1ViewModel] Unable to build model, data did not contain expected details." +
+          "\nOne of the following is missing (true if missing): LPP1LRCalculationAmount - false, LPP1LRDays - true, LPP1LRPercentage - false")
+      }
+
+      "the penalty is missing a 'LPP1LRPercentage' value" in {
+        val lpp = LPPDetailsModelMin.copy(
+          LPP1LRCalculationAmount = Some(200),
+          LPP1LRDays = Some("3"),
+          LPP1LRPercentage = None,
+          LPP1HRCalculationAmount = Some(500),
+          LPP1HRDays = Some("6"),
+          LPP1HRPercentage = Some(8),
+        )
+        val result = buildCrystallisedLPP1ViewModel(payment, chargeReference, lpp, ddStatus, date)
+
+        result shouldBe Left(s"[CrystallisedLPP1ViewModel][buildCrystallisedLPP1ViewModel] Unable to build model, data did not contain expected details." +
+          "\nOne of the following is missing (true if missing): LPP1LRCalculationAmount - false, LPP1LRDays - false, LPP1LRPercentage - true")
+      }
+
+      "the penalty is missing the 'LPP1LRCalculationAmount', 'LPP1LRDays' and 'LPP1LRPercentage' values" in {
+        val lpp = LPPDetailsModelMin.copy(
+          LPP1LRCalculationAmount = None,
+          LPP1LRDays = None,
+          LPP1LRPercentage = None,
+          LPP1HRCalculationAmount = Some(500),
+          LPP1HRDays = Some("6"),
+          LPP1HRPercentage = Some(8),
+        )
+        val result = buildCrystallisedLPP1ViewModel(payment, chargeReference, lpp, ddStatus, date)
+
+        result shouldBe Left(s"[CrystallisedLPP1ViewModel][buildCrystallisedLPP1ViewModel] Unable to build model, data did not contain expected details." +
+          "\nOne of the following is missing (true if missing): LPP1LRCalculationAmount - true, LPP1LRDays - true, LPP1LRPercentage - true")
+      }
+    }
   }
+
 }

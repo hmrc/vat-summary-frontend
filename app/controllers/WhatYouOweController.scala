@@ -30,6 +30,7 @@ import models.{ServiceNavigationInfo, User}
 import play.api.i18n.I18nSupport
 import play.api.mvc._
 import services._
+import services.whatYouOwe.{WYOSessionService, WYOViewModelService}
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendController
 import utils.LoggerUtil
@@ -48,7 +49,7 @@ class WhatYouOweController @Inject()(authorisedController: AuthorisedController,
                                      noPayments: NoPayments,
                                      accountDetailsService: AccountDetailsService,
                                      penaltyDetailsService: PenaltyDetailsService,
-                                     WYOViewService: WYOViewService,
+                                     WYOViewModelService: WYOViewModelService,
                                      WYOSessionService: WYOSessionService,
                                      auditService: AuditingService,
                                      poaCheckService: POACheckService,
@@ -105,7 +106,7 @@ class WhatYouOweController @Inject()(authorisedController: AuthorisedController,
       case (Right(Some(payments)), Right(penalties)) =>
 
         constructViewModel(payments.financialTransactions, mandationStatus, penalties, ddStatus) match {
-          case Some(model) =>
+          case Right(model) =>
             auditService.extendedAudit(
               WhatYouOweAuditModel(user.vrn, user.arn, model.charges),
               routes.WhatYouOweController.show.url
@@ -113,8 +114,8 @@ class WhatYouOweController @Inject()(authorisedController: AuthorisedController,
             WYOSessionService.storeChargeModels(model.charges, user.vrn).map { _ =>
               Ok(view(model, serviceInfo, showPoaContent, isAACustomer))
             }
-          case None =>
-            logger.warn("[WhatYouOweController][show] incorrect fields received for payment(s); failed to render view")
+          case Left(failure) =>
+            logger.warn(failure)
             Future.successful(InternalServerError(paymentsError()))
         }
       case (Right(None), Right(_)) =>
@@ -135,32 +136,39 @@ class WhatYouOweController @Inject()(authorisedController: AuthorisedController,
   def constructViewModel(payments: Seq[Payment],
                          mandationStatus: String,
                          penalties: PenaltyDetails,
-                         ddStatus: Boolean)(implicit request: Request[_]): Option[WhatYouOweViewModel] = {
+                         ddStatus: Boolean): Either[String, WhatYouOweViewModel] = {
 
-    val chargeModels = WYOViewService.categoriseCharges(payments, penalties,ddStatus).flatten
-    val totalAmount = chargeModels.map(_.outstandingAmount).sum
-    val totalPaymentCount = payments.length + payments.count(_.showEstimatedInterest) + payments.count(_.showEstimatedPenalty)
+    WYOViewModelService.categoriseChargesIntoVMs(payments, penalties, ddStatus) match {
+      case Left(failure) =>
+        Left(failure)
+      case Right(chargeModelsBuildFromCombinedData) =>
+        val totalOutstandingAmountFromBuiltCharges =
+          chargeModelsBuildFromCombinedData.map(_.outstandingAmount).sum
+        val totalPredictedNumberOfChargesFromFinancialData =
+          payments.length + payments.count(_.showEstimatedInterest) + payments.count(_.showEstimatedPenalty)
 
-    if (totalPaymentCount == chargeModels.length) {
-      Some(WhatYouOweViewModel(
-        totalAmount,
-        chargeModels,
-        mandationStatus,
-        payments.exists(_.isOverdue(dateService.now())),
-        penalties.breathingSpace,
-        ddStatus))
-    } else {
-      warnLog(s"[WhatYouOweController][constructViewModel] " +
-        s"totalPaymentCount - $totalPaymentCount does not equal chargeModels.length - ${chargeModels.length}" +
-        s"\n no. of payments - ${payments.length}" +
-        s"\n DD-Status - $ddStatus" +
-        s"\n estimated interest count - ${payments.count(_.showEstimatedInterest)}" +
-        s"\n estimated penalty count - ${payments.count(_.showEstimatedPenalty)}" +
-        s"\n estimated interest and estimated penalty - ${payments.count(p => p.showEstimatedInterest && p.showEstimatedPenalty)}" +
-        s"\n no. of charge references - ${payments.count(_.chargeReference.isDefined)}" +
-        s"\n no. of penalties - ${penalties.LPPDetails.length}" +
-        s"\n no. of penalty charge ref - ${penalties.LPPDetails.count(_.penaltyChargeReference.isDefined)}")
-      None
+        if (totalPredictedNumberOfChargesFromFinancialData == chargeModelsBuildFromCombinedData.length) {
+          Right(WhatYouOweViewModel(
+            totalOutstandingAmountFromBuiltCharges,
+            chargeModelsBuildFromCombinedData,
+            mandationStatus,
+            payments.exists(_.isOverdue(dateService.now())),
+            penalties.breathingSpace,
+            ddStatus))
+        } else {
+          Left(s"[WhatYouOweController][constructViewModel] " +
+            s"totalPredictedNumberOfChargesFromFinancialData - $totalPredictedNumberOfChargesFromFinancialData does not equal " +
+            s"chargeModelsBuildFromCombinedData.length - ${chargeModelsBuildFromCombinedData.length}" +
+            "\nFinancial Data" +
+            s"\n no. of financial payments - ${payments.length}" +
+            s"\n no. of estimated interests - ${payments.count(_.showEstimatedInterest)}" +
+            s"\n no. of estimated penalties - ${payments.count(_.showEstimatedPenalty)}" +
+            s"\n no. of estimated interest and estimated penalty combined - ${payments.count(p => p.showEstimatedInterest && p.showEstimatedPenalty)}" +
+            "\nPenalty Data" +
+            s"\n no. of charge references - ${payments.count(_.chargeReference.isDefined)}" +
+            s"\n no. of late payment penalties - ${penalties.LPPDetails.length}" +
+            s"\n no. of penalty charge ref - ${penalties.LPPDetails.count(_.penaltyChargeReference.isDefined)}")
+        }
     }
   }
 }

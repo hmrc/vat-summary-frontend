@@ -61,10 +61,10 @@ object LateSubmissionPenaltyViewModel {
   def buildLateSubmissionPenaltyViewModel(
                                            payment: PaymentWithPeriod,
                                            ddStatus: Boolean,
-                                           today: LocalDate,
-                                           chargeRef: String): Option[LateSubmissionPenaltyViewModel] =
+                                           today: LocalDate)
+                                         (chargeRef: String): LateSubmissionPenaltyViewModel =
 
-        Some(LateSubmissionPenaltyViewModel(
+        LateSubmissionPenaltyViewModel(
           chargeType = payment.chargeType.value,
           dueDate = payment.due,
           penaltyAmount = payment.originalAmount,
@@ -75,7 +75,7 @@ object LateSubmissionPenaltyViewModel {
           periodFrom = payment.periodFrom,
           periodTo = payment.periodTo,
           directDebitMandateFound = ddStatus
-        ))
+        )
 
 
   implicit val format: OFormat[LateSubmissionPenaltyViewModel] = Json.format[LateSubmissionPenaltyViewModel]

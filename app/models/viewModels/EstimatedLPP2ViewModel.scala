@@ -35,6 +35,7 @@ case class EstimatedLPP2ViewModel(day: String,
                                   directDebitMandateFound: Boolean) extends EstimatedViewModel {
 
   override val outstandingAmount: BigDecimal = penaltyAmount
+
   override def description(isAgent: Boolean)(implicit messages: Messages): String = PaymentMessageHelper.getCorrectDescription(
     PaymentMessageHelper.getChargeType(chargeType).principalUserDescription.getOrElse(""),
     PaymentMessageHelper.getChargeType(chargeType).agentDescription.getOrElse(""),
@@ -46,24 +47,29 @@ case class EstimatedLPP2ViewModel(day: String,
 
 object EstimatedLPP2ViewModel {
 
-  def buildEstimatedLPP2ViewModel(payment: PaymentWithPeriod,
-                                 penaltyDetails: Option[LPPDetails],
-                                 breathingSpace: Boolean,
-                                 ddStatus: Boolean): Option[ChargeDetailsViewModel] =
-    (penaltyDetails, payment.accruingPenaltyAmount) match {
-      case (Some(LPPDetails(_, "LPP2", _, _, _, _, _, _, Some(daysLPP2), Some(rateLPP2), _, timeToPay)), Some(penaltyAmnt)) =>
-        Some(EstimatedLPP2ViewModel(
+  def buildEstimatedLPP2ViewModel(paymentFromFinancialData: PaymentWithPeriod,
+                                  accruingPenaltyAmountFromFinancialData: BigDecimal,
+                                  penaltyDetailsForMatchingReference: LPPDetails,
+                                  breathingSpace: Boolean,
+                                  ddStatus: Boolean): Either[String, ChargeDetailsViewModel] =
+    penaltyDetailsForMatchingReference match {
+      case LPPDetails(_, "LPP2", _, _, _, _, _, _, Some(daysLPP2), Some(rateLPP2), _, timeToPay) =>
+        Right(EstimatedLPP2ViewModel(
           day = daysLPP2,
           penaltyRate = rateLPP2,
-          penaltyAmount = penaltyAmnt,
-          periodFrom = payment.periodFrom,
-          periodTo = payment.periodTo,
-          chargeType = ChargeType.penaltyChargeMappingLPP2(payment.chargeType).value,
+          penaltyAmount = accruingPenaltyAmountFromFinancialData,
+          periodFrom = paymentFromFinancialData.periodFrom,
+          periodTo = paymentFromFinancialData.periodTo,
+          chargeType = ChargeType.penaltyChargeMappingLPP2(paymentFromFinancialData.chargeType).value,
           timeToPay = timeToPay,
           breathingSpace = breathingSpace,
           directDebitMandateFound = ddStatus
         ))
-      case _ => None
+      case _ =>
+        Left(s"[EstimatedLPP2ViewModel][buildEstimatedLPP2ViewModel] Unable to build model, data did not contain expected details." +
+          s"\nOne of the following is missing (true if missing): " +
+          s"LPP2Days - ${penaltyDetailsForMatchingReference.LPP2Days.isEmpty}, " +
+          s"LPP2Percentage - ${penaltyDetailsForMatchingReference.LPP2Percentage.isEmpty}")
     }
 
   implicit val format: OFormat[EstimatedLPP2ViewModel] = Json.format[EstimatedLPP2ViewModel]

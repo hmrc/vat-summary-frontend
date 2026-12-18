@@ -76,7 +76,7 @@ class VatOverpaymentForRPIViewModelSpec extends ViewBaseSpec with AnyWordSpecLik
     "return a VatOverpaymentForRPIViewModel" in {
 
       VatOverpaymentForRPIViewModel.buildVatOverpaymentForRPIViewModel(overpaymentForRPI, false, LocalDate.parse("2019-03-02")) shouldBe
-        Some(VatOverpaymentForRPIViewModel(
+        VatOverpaymentForRPIViewModel(
           LocalDate.parse("2019-01-01"),
           LocalDate.parse("2019-02-02"),
           "VAT Overpayment for RPI",
@@ -86,7 +86,7 @@ class VatOverpaymentForRPIViewModelSpec extends ViewBaseSpec with AnyWordSpecLik
           10000,
           isOverdue = false,
           Some("XD002750002155"), directDebitMandateFound = false
-        ))
+        )
     }
   }
 

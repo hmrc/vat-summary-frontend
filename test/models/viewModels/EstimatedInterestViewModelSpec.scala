@@ -41,14 +41,15 @@ class EstimatedInterestViewModelSpec extends AnyWordSpecLike with Matchers {
     "return a EstimatedInterestViewModel" when {
 
       "accruingInterestAmount is present" in {
-        EstimatedInterestViewModel.buildEstimatedIntViewModel(payment, false, 2) shouldBe Some(EstimatedInterestViewModel(
-          LocalDate.parse("2019-01-01"),
-          LocalDate.parse("2019-02-02"),
-          "VAT Return LPI",
-          2,
-          isPenaltyReformPenaltyLPI = false,
-          isNonPenaltyReformPenaltyLPI = false, directDebitMandateFound = false
-        ))
+        EstimatedInterestViewModel.buildEstimatedInterestViewModel(payment, false, 2) shouldBe
+          EstimatedInterestViewModel(
+            LocalDate.parse("2019-01-01"),
+            LocalDate.parse("2019-02-02"),
+            "VAT Return LPI",
+            2,
+            isPenaltyReformPenaltyLPI = false,
+            isNonPenaltyReformPenaltyLPI = false, directDebitMandateFound = false
+          )
       }
     }
   }

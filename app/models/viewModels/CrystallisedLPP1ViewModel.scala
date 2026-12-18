@@ -65,18 +65,18 @@ case class CrystallisedLPP1ViewModel(numberOfDays: String,
 
 object CrystallisedLPP1ViewModel {
 
-  def buildCrystallisedLPP1ViewModel(payment: PaymentWithPeriod,
-                                    penaltyDetails: Option[LPPDetails],
-                                    ddStatus: Boolean,
-                                    today: LocalDate): Option[ChargeDetailsViewModel] =
-    (penaltyDetails, payment.chargeReference) match {
-      case (Some(LPPDetails(_, "LPP1", Some(calcAmountLR), Some(daysLR), Some(rateLR), calcAmountHR, daysHR, rateHR, _, _, _, _)),
-      Some(chargeRef)) =>
+  def buildCrystallisedLPP1ViewModel(paymentFromFinancialData: PaymentWithPeriod,
+                                     chargeReferenceFromFinancialData: String,
+                                     penaltyDetailsForMatchingReference: LPPDetails,
+                                     ddStatus: Boolean,
+                                     today: LocalDate): Either[String, ChargeDetailsViewModel] =
+    penaltyDetailsForMatchingReference match {
+      case LPPDetails(_, _, Some(calcAmountLR), Some(daysLR), Some(rateLR), calcAmountHR, daysHR, rateHR, _, _, _, _) =>
         val numOfDays = (calcAmountHR, daysHR) match {
           case (Some(_), Some(days)) => days
           case _ => daysLR
         }
-        Some(CrystallisedLPP1ViewModel(
+        Right(CrystallisedLPP1ViewModel(
           numberOfDays = numOfDays,
           part1Days = daysLR,
           part2Days = daysHR,
@@ -84,18 +84,23 @@ object CrystallisedLPP1ViewModel {
           part2PenaltyRate = rateHR,
           part1UnpaidVAT = calcAmountLR,
           part2UnpaidVAT = calcAmountHR,
-          dueDate = payment.due,
-          penaltyAmount = payment.originalAmount,
-          amountReceived = payment.clearedAmount.getOrElse(0),
-          leftToPay = payment.outstandingAmount,
-          periodFrom = payment.periodFrom,
-          periodTo = payment.periodTo,
-          chargeType = payment.chargeType.value,
-          chargeReference = chargeRef,
-          isOverdue = payment.isOverdue(today),
+          dueDate = paymentFromFinancialData.due,
+          penaltyAmount = paymentFromFinancialData.originalAmount,
+          amountReceived = paymentFromFinancialData.clearedAmount.getOrElse(0),
+          leftToPay = paymentFromFinancialData.outstandingAmount,
+          periodFrom = paymentFromFinancialData.periodFrom,
+          periodTo = paymentFromFinancialData.periodTo,
+          chargeType = paymentFromFinancialData.chargeType.value,
+          chargeReference = chargeReferenceFromFinancialData,
+          isOverdue = paymentFromFinancialData.isOverdue(today),
           directDebitMandateFound = ddStatus
         ))
-      case _ => None
+      case _ =>
+        Left(s"[CrystallisedLPP1ViewModel][buildCrystallisedLPP1ViewModel] Unable to build model, data did not contain expected details." +
+          s"\nOne of the following is missing (true if missing): " +
+          s"LPP1LRCalculationAmount - ${penaltyDetailsForMatchingReference.LPP1LRCalculationAmount.isEmpty}, " +
+          s"LPP1LRDays - ${penaltyDetailsForMatchingReference.LPP1LRDays.isEmpty}, " +
+          s"LPP1LRPercentage - ${penaltyDetailsForMatchingReference.LPP1LRPercentage.isEmpty}")
     }
 
   implicit val format: OFormat[CrystallisedLPP1ViewModel] = Json.format[CrystallisedLPP1ViewModel]
