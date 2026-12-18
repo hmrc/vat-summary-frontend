@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -284,6 +284,7 @@ object TestModels {
     "common.notProvided",
     None,
     Address("Bedrock Quarry", None, None, None, None),
+    "vatCertificate.returnDetails.returnDates",
     "common.notProvided",
     None,
     None,
@@ -299,6 +300,7 @@ object TestModels {
     "partyType.7",
     Some("10410"),
     Address("Bedrock Quarry", Some("Bedrock"), Some("Graveldon"), None, Some("GV2 4BB")),
+    "vatCertificate.returnDetails.returnDates",
     "returnPeriod.MM",
     Some(List(
       TaxPeriod("2018-01-01", "2018-01-15"),

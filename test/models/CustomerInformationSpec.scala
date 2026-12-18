@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -116,6 +116,29 @@ class CustomerInformationSpec extends AnyWordSpecLike with Matchers  {
       }
     }
 
+    Seq(
+      "YA" -> 12,
+      "YB" -> 1,
+      "YC" -> 2,
+      "YD" -> 3,
+      "YE" -> 4,
+      "YF" -> 5,
+      "YG" -> 6,
+      "YH" -> 7,
+      "YI" -> 8,
+      "YJ" -> 9,
+      "YK" -> 10,
+      "YL" -> 11
+    ).foreach { case (code, month) =>
+
+      s"the return period is an annual stagger of '$code'" should {
+
+        s"return the message key for month $month" in {
+          customerInformationMax.copy(returnPeriod = Some(code)).returnPeriodMessageKey shouldBe s"month.$month"
+        }
+      }
+    }
+
     "the return period is non standard" should {
 
       "return the message key for 'Non-standard'" in {
@@ -127,6 +150,38 @@ class CustomerInformationSpec extends AnyWordSpecLike with Matchers  {
 
       "return the message key for 'Not provided'" in {
         customerInformationMin.returnPeriodMessageKey shouldBe "common.notProvided"
+      }
+    }
+  }
+
+  "Calling .returnDatesLabelKey" when {
+
+    Seq("YA", "YB", "YC", "YD", "YE", "YF", "YG", "YH", "YI", "YJ", "YK", "YL").foreach { code =>
+
+      s"the return period is an annual stagger of '$code'" should {
+
+        "return the message key for the singular label" in {
+          customerInformationMax.copy(returnPeriod = Some(code)).returnDatesLabelKey shouldBe
+            "vatCertificate.returnDetails.returnDate"
+        }
+      }
+    }
+
+    Seq("MM", "MA", "MB", "MC", "MZ").foreach { code =>
+
+      s"the return period is '$code'" should {
+
+        "return the message key for the plural label" in {
+          customerInformationMax.copy(returnPeriod = Some(code)).returnDatesLabelKey shouldBe
+            "vatCertificate.returnDetails.returnDates"
+        }
+      }
+    }
+
+    "the model does not contain a returnPeriod" should {
+
+      "return the message key for the plural label" in {
+        customerInformationMin.returnDatesLabelKey shouldBe "vatCertificate.returnDetails.returnDates"
       }
     }
   }

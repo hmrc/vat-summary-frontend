@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -67,10 +67,16 @@ class VatCertificateViewSpec extends ViewBaseSpec {
     "partyType.11",
     Some("6602"),
     Address("Line 1", Some("Line 2"), None, None, Some("TF4 3ER")),
+    "vatCertificate.returnDetails.returnDates",
     "returnPeriod.MM",
     None,
     None,
     None
+  )
+
+  lazy val modelWithAnnualPeriod: VatCertificateViewModel = model.copy(
+    returnDatesLabelMsgKey = "vatCertificate.returnDetails.returnDate",
+    returnPeriodMsgKey = "month.12"
   )
 
   lazy val modelWithNSTP: VatCertificateViewModel = model.copy(
@@ -232,6 +238,22 @@ class VatCertificateViewSpec extends ViewBaseSpec {
       }
       "not have the non-standard tax periods card" in {
         document.select(Selectors.cardClass).contains("Non-standard tax periods") shouldBe false
+      }
+    }
+
+    "accessed by a user with an annual tax period" should {
+      lazy val view = vatCertificateView(serviceInfoPartial, modelWithAnnualPeriod)(messages, mockConfig, request, user)
+      lazy implicit val document: Document = Jsoup.parse(view.body)
+
+      "have the return details card" which {
+        lazy val card = document.select(Selectors.cardClass).get(2)
+        "contains the correct heading" in {
+          card.select("h2").text() shouldBe "Return details"
+        }
+        "contains the singular label and the month the annual period ends" in {
+          document.select("dt.stp").text() shouldBe "VAT Return date"
+          document.select("dd.stp").text() shouldBe "December"
+        }
       }
     }
 

@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -29,6 +29,7 @@ case class VatCertificateViewModel(
                                     businessTypeMsgKey: String,
                                     tradeClassification: Option[String],
                                     ppob: Address,
+                                    returnDatesLabelMsgKey: String,
                                     returnPeriodMsgKey: String,
                                     nonStdTaxPeriods: Option[Seq[TaxPeriod]],
                                     firstNonNSTPPeriod: Option[TaxPeriod],
@@ -44,10 +45,15 @@ object VatCertificateViewModel {
 
     VatCertificateViewModel(
       vrn, customerInformation.details.vatRegistrationDate.map(LocalDate.parse(_)), LocalDate.now(),
-      customerInformation.details.organisationName, customerInformation.details.tradingName,
-      customerInformation.partyTypeMessageKey, customerInformation.sicCode,
-      customerInformation.businessAddress, customerInformation.returnPeriodMessageKey,
-      customerInformation.nonStdTaxPeriods, customerInformation.firstNonNSTPPeriod,
+      customerInformation.details.organisationName,
+      customerInformation.details.tradingName,
+      customerInformation.partyTypeMessageKey,
+      customerInformation.sicCode,
+      customerInformation.businessAddress,
+      customerInformation.returnDatesLabelKey,
+      customerInformation.returnPeriodMessageKey,
+      customerInformation.nonStdTaxPeriods,
+      customerInformation.firstNonNSTPPeriod,
       customerFullName
     )
   }
